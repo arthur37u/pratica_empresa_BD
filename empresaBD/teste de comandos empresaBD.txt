@@ -1,0 +1,33 @@
+1-Listar todos os colaboradores com suas informações completas
+SELECT colaborador.nome as nome,cargo.nome as cargo,setor.nome as setor,empresa.nome_fantasia as empresa,tipo_colaborador.nome as tipo,nivel_formacao.nome as "nível de ensino",TIMESTAMPDIFF(YEAR,colaborador.data_nascimento,CURRENT_DATE()) as Idade from colaborador inner join cargo on cargo_ID = cargo.ID_cargo left join setor on setor_ID = setor.ID_setor join empresa on setor.empresa_ID = empresa.ID_empresa inner join tipo_colaborador on tipo_colaborador_ID = tipo_colaborador.ID_tipo_colaborador inner join nivel_formacao on nivel_formacao_ID = nivel_formacao.ID_formacao order by nome;
+
+2-Mostrar o estoque crítico dos produtos
+select prod.nome_produto as produto,prod.qtd_Estoque as estoque, prod.estoque_min as "quantidade minima", prod.descricao as resumo, gp.nome as categoria, sgp.nome as "tipo", empresa.nome_fantasia as "empresas que vendem" from produto prod join grupo_produto gp on grupo_ID = gp.ID_grupo_produto join sub_grupo_produto sgp on sub_grupo_ID = sgp.ID_subgrupo join empresa_produto emprod on prod.ID_produto = emprod.produto_ID join empresa on emprod.empresa_ID = empresa.ID_empresa where prod.qtd_Estoque<prod.estoque_min order by qtd_Estoque desc
+
+3-Encontrar os colaboradores que possuem mais de 1 tipo de relacionamento cadastrado
+SELECT col.nome AS Colaborador, COUNT(*) AS tipo_relacionamento_colaborador FROM colaborador_tipo_relacionamento cr JOIN colaborador col ON cr.colaborador_id = col.ID_colaborador GROUP BY cr.colaborador_id HAVING COUNT(*) > 1
+
+4-Listar os clientes com seus endereços e contatos completos (telefone e e-mail)
+select DISTINCT cli.nome,cont_tel.telefone,cont_email.email,cep.cep,cidade.nome,estado.nome, pai.nome_ptbr from cliente cli join endereco ende on ende.cliente_ID = cli.ID_cliente join contato cont on cont.cliente_ID = cli.ID_cliente join contato_email cont_email on cont_email.contato_ID = cont.ID_contato join contato_telefone cont_tel on cont_tel.contato_ID = cont.ID_contato join cep on cep.ID_cep = ende.cep_ID join cidade on cidade.ID_cidade = cep.cidade_ID join estado on estado.ID_estado = cidade.estado_ID join país pai on pai.ID_país = estado.pais_ID
+
+5-Exibir os fornecedores ativos que possuem endereço e telefone, com filtros por UF
+SELECT fornecedor.nome as "nome fornecedor",endereco.logradouro as "logradouro", pai.nome_ptbr as "país" ,estado.nome as "estado",contato_telefone.telefone as "numero telefone" FROM fornecedor join endereco on endereco.fornecedor_ID = fornecedor.Id_fornecedor join cep on cep.ID_cep = endereco.cep_ID join cidade on cidade.ID_cidade =cep.cidade_ID
+join estado on estado.Id_estado = cidade.estado_ID join país pai on pai.ID_país = estado.pais_ID join contato on contato.fornecedor_ID = fornecedor.Id_fornecedor join contato_telefone on contato_telefone.contato_ID = contato.ID_contato
+where estado.nome = "São Paulo"
+
+6-Relatório de produtos mais caros por grupo
+select produto.nome_produto,grupo_produto.nome,max(valor_venda) from produto
+join grupo_produto on grupo_produto.ID_grupo_produto = produto.grupo_ID 
+GROUP by grupo_ID
+
+7-Consultar todas as empresas junto com o total de colaboradores e total de clientes
+SELECT e.nome_fantasia, e.ID_empresa, COALESCE(c.total_colaboradores, 0) AS total_colaboradores, COALESCE(cl.total_clientes, 0) AS total_clientes, ROUND( COALESCE(c.total_colaboradores, 0) / NULLIF(COALESCE(cl.total_clientes, 0), 0) * 100 , 2) AS percentual_colaboradores FROM empresa e LEFT JOIN ( SELECT s.empresa_ID, COUNT(col.ID_colaborador) AS total_colaboradores FROM setor s JOIN colaborador col ON col.setor_ID = s.ID_setor GROUP BY s.empresa_ID ) c ON c.empresa_ID = e.ID_empresa LEFT JOIN ( SELECT empresa_ID, COUNT(ID_cliente) AS total_clientes FROM cliente GROUP BY empresa_ID ) cl ON cl.empresa_ID = e.ID_empresa ORDER BY (COALESCE(c.total_colaboradores,0) + COALESCE(cl.total_clientes,0)) DESC
+
+8- Listar as agências bancárias com informações completas geográficas
+SELECT agencia_banco.nome as "nome agencia", banco.nome as "nome banco", agencia_banco.gerente as gerente, cep.cep as cep, endereco.logradouro as logradouro, cidade.nome as cidade, estado.nome as estado , pai.nome_ptbr as "país" FROM agencia_banco join cep on cep.ID_cep = agencia_banco.cep_ID join endereco on endereco.cep_ID = cep.ID_cep join cidade on cidade.ID_cidade = cep.cidade_ID join estado on estado.Id_estado = cidade.estado_ID join país pai on pai.ID_país = estado.pais_ID join banco on banco.ID_banco = agencia_banco.banco_ID where agencia_banco.telefone is not null
+
+9-Exibir todos os colaboradores com histórico de alteração salarial
+select colaborador.nome as "nome colaborador", cargo.nome as "nome cargo", log_cargo.salario_antigo, log_cargo.salario_novo, log_cargo.data_alteracao from colaborador join cargo on colaborador.cargo_ID = cargo.ID_cargo join log_cargo on log_cargo.cargo_ID = cargo.ID_cargo order by log_cargo.data_alteracao desc 
+
+10-Produtos com o preço acima da média do seu subgrupo
+select sub_grupo_produto.nome as "classificacao de subgrupo", produto.nome_produto as "nome do produto", produto.valor_venda as "preco" from produto join sub_grupo_produto on produto.sub_grupo_ID = sub_grupo_produto.ID_subgrupo where produto.valor_venda > ( select avg(prod.valor_venda) from produto prod where prod.sub_grupo_ID = produto.sub_grupo_ID ) order by sub_grupo_produto.nome, produto.valor_venda desc 
